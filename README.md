@@ -46,7 +46,7 @@ Chạy [migration nhắn tin riêng](supabase/migrations/202611210002_direct_mes
 
 - Mục **Tin nhắn** hiển thị các cuộc trò chuyện gần đây, lời nhắn cuối và số tin chưa đọc. Bật tính năng trên Supabase bằng [migration hộp thư](supabase/migrations/202611210004_direct_inbox.sql) sau migration Realtime.
 - Dưới tin nhắn mới nhất bạn gửi, **Đã xem** xuất hiện khi người nhận mở cuộc trò chuyện trong tab đang hiển thị.
-- Chỉ tác giả có nút **Sửa** cho tin mình đã gửi. Lời nhắn mới đồng bộ cho người nhận và hiển thị **Đã sửa**. Chạy [migration sửa tin nhắn](supabase/migrations/202611210006_edit_direct_messages.sql) sau migration ảnh chat.
+- Chỉ tác giả có nút **Sửa** hoặc **Xóa** cho tin mình đã gửi. Lời nhắn mới đồng bộ cho người nhận và hiển thị **Đã sửa**. Xóa tin kèm ảnh cũng dọn ảnh riêng sau khi tin được xóa. Chạy [migration sửa tin nhắn](supabase/migrations/202611210006_edit_direct_messages.sql), rồi [migration xóa tin nhắn](supabase/migrations/202611210007_delete_direct_messages.sql) sau migration ảnh chat.
 - Trong chat, **Chọn ảnh** để gửi JPG, PNG, WebP hoặc GIF tối đa 5 MB, có thể kèm lời nhắn. Ảnh lưu trong bucket riêng và chỉ hai người trong chat xem được. Chạy [migration ảnh chat](supabase/migrations/202611210005_direct_images.sql) sau migration hộp thư.
 
 - Đăng ký email/mật khẩu, xác nhận email, đăng nhập, đăng xuất trên trình duyệt hiện tại và đặt lại mật khẩu.
@@ -83,3 +83,4 @@ python3 tests/browser_auth.py
 ```
 
 11 kiểm tra giao diện bao gồm đăng ký và chờ xác nhận email, đăng nhập sai/đúng, khôi phục phiên, sửa hồ sơ, lỗi cập nhật kết nối, gửi/hủy/chấp nhận, đăng xuất/đổi tài khoản, điện thoại và đặt lại mật khẩu. Khi có dự án Supabase, cần kiểm tra riêng việc gửi/nhận email và luồng giữa hai tài khoản thật trước khi coi backend sẵn sàng.
+

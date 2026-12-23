@@ -63,6 +63,9 @@ export function DirectInbox({ userId, openChat, showFriends }: {
       .on("postgres_changes", {
         event: "INSERT", ...received, filter: `sender_id=eq.${userId}`,
       }, () => void load())
+      .on("postgres_changes", {
+        event: "DELETE", schema: "public", table: "direct_messages",
+      }, () => void load())
       .subscribe((status) => {
         if (status === "SUBSCRIBED") void load();
       });
@@ -138,3 +141,4 @@ export function DirectInbox({ userId, openChat, showFriends }: {
     </section>
   );
 }
+

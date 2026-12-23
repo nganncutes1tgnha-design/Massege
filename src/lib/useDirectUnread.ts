@@ -25,6 +25,9 @@ export function useDirectUnread(userId: string | undefined) {
     const channel = client.channel(`direct-unread:${userId}`)
       .on("postgres_changes", { event: "INSERT", ...filter }, () => void refreshUnread())
       .on("postgres_changes", { event: "UPDATE", ...filter }, () => void refreshUnread())
+      .on("postgres_changes", {
+        event: "DELETE", schema: "public", table: "direct_messages",
+      }, () => void refreshUnread())
       .subscribe((status) => {
         if (status === "SUBSCRIBED") void refreshUnread();
       });
@@ -44,3 +47,4 @@ export function useDirectUnread(userId: string | undefined) {
 
   return { unread, refreshUnread };
 }
+

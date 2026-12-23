@@ -2063,16 +2063,30 @@ button:disabled {
 }
 
 .direct-edited-state,
-.direct-edit-button {
+.direct-edit-button,
+.direct-delete-button {
   color: #695a55;
   font-size: 0.8rem;
 }
 
-.direct-edit-button {
+.direct-message-actions {
+  display: inline-flex;
+  gap: 8px;
   margin-left: 8px;
+}
+
+.direct-edit-button {
   padding: 0;
   border: 0;
   background: transparent;
+  text-decoration: underline;
+}
+
+.direct-delete-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #b34e43;
   text-decoration: underline;
 }
 
@@ -2170,3 +2184,4 @@ button:disabled {
 .inbox-row svg {
   flex-shrink: 0;
 }
+

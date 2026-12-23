@@ -32,6 +32,10 @@ const editMessagesSql = await readFile(
   new URL("../supabase/migrations/202611210006_edit_direct_messages.sql", import.meta.url),
   "utf8",
 );
+const deleteMessagesSql = await readFile(
+  new URL("../supabase/migrations/202611210007_delete_direct_messages.sql", import.meta.url),
+  "utf8",
+);
 const A = "00000000-0000-0000-0000-000000000001";
 const B = "00000000-0000-0000-0000-000000000002";
 const C = "00000000-0000-0000-0000-000000000003";
@@ -65,6 +69,7 @@ before(async () => {
   `);
   await db.exec(imagesSql);
   await db.exec(editMessagesSql);
+  await db.exec(deleteMessagesSql);
   await db.query(
     "insert into auth.users(id, raw_user_meta_data) values ($1, $2), ($3, $4), ($5, $6)",
     [
@@ -561,3 +566,23 @@ test("only the author can edit a direct message and its edit time is server-mana
     [C, message.id],
   )), denied);
 });
+
+test("only the author can delete a direct message", async () => {
+  await rpc(A, "send_friend_request", B);
+  await rpc(B, "accept_friend_request", A);
+  const { rows: [message] } = await asUser(A, () => db.query(
+    "insert into public.direct_messages(recipient_id, body) values ($1, 'Thu hồi') returning id",
+    [B],
+  ));
+  const remove = (actor) => asUser(actor, () => db.query(
+    "delete from public.direct_messages where id = $1 returning id",
+    [message.id],
+  ));
+  assert.equal((await remove(B)).rows.length, 0);
+  assert.equal((await remove(C)).rows.length, 0);
+  assert.deepEqual((await remove(A)).rows, [{ id: message.id }]);
+  assert.deepEqual((await asUser(B, () => db.query(
+    "select id from public.direct_messages where id = $1", [message.id],
+  ))).rows, []);
+});
+

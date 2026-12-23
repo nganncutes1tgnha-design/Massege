@@ -48,6 +48,8 @@ export function DirectChat({ userId, recipientId, recipientName, refreshUnread }
   const [editBody, setEditBody] = useState("");
   const [editError, setEditError] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [deleteError, setDeleteError] = useState("");
   const request = useRef<AbortController | null>(null);
   const mounted = useRef(false);
   const picker = useRef<HTMLInputElement | null>(null);
@@ -119,6 +121,13 @@ export function DirectChat({ userId, recipientId, recipientName, refreshUnread }
         if (row.sender_id === recipientId) {
           setMessages((current) => mergeMessages(current, [row as Message]));
         }
+      })
+      .on("postgres_changes", {
+        event: "DELETE", schema: "public", table: "direct_messages",
+      }, ({ old: row }) => {
+        const id = Number(row.id);
+        setMessages((current) => current.filter((message) => message.id !== id));
+        setEditingId((current) => current === id ? null : current);
       })
       .subscribe((status) => {
         if (status === "SUBSCRIBED") void load(undefined, true);
@@ -219,6 +228,26 @@ export function DirectChat({ userId, recipientId, recipientName, refreshUnread }
     }
   }
 
+  async function remove(message: Message) {
+    if (deletingId || !window.confirm("Xóa tin nhắn này?")) return;
+    setDeletingId(message.id);
+    setDeleteError("");
+    try {
+      const { data, error } = await supabase!.from("direct_messages")
+        .delete().eq("id", message.id).select("id, image_path").single();
+      if (error) throw error;
+      setMessages((current) => current.filter((currentMessage) => currentMessage.id !== data.id));
+      if (data.image_path) {
+        const { error: imageError } = await supabase!.storage.from(chatImageBucket).remove([data.image_path]);
+        if (imageError) setDeleteError("Tin nhắn đã xóa, nhưng ảnh đính kèm chưa được dọn.");
+      }
+    } catch {
+      setDeleteError("Chưa xóa được tin nhắn. Vui lòng thử lại.");
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
   const lastSent = messages.find((message) => message.sender_id === userId);
 
   return (
@@ -235,6 +264,7 @@ export function DirectChat({ userId, recipientId, recipientName, refreshUnread }
         )}
       </div>
       {readError && <p className="form-error" role="alert">{readError}</p>}
+      {deleteError && <p className="form-error" role="alert">{deleteError}</p>}
       {loading && <p role="status">Đang tải tin nhắn…</p>}
       {!loading && !readError && !messages.length && <p>Chưa có tin nhắn.</p>}
       {messages.length > 0 && (
@@ -270,7 +300,16 @@ export function DirectChat({ userId, recipientId, recipientName, refreshUnread }
               ) : message.body && <p className="feed-body">{message.body}</p>}
               {message.edited_at && <span className="direct-edited-state">Đã sửa</span>}
               {message.sender_id === userId && editingId !== message.id && (
-                <button className="direct-edit-button" onClick={() => beginEdit(message)}>Sửa</button>
+                <span className="direct-message-actions">
+                  <button type="button" className="direct-edit-button" disabled={deletingId !== null}
+                    onClick={() => beginEdit(message)}>
+                    Sửa
+                  </button>
+                  <button type="button" className="direct-delete-button" disabled={deletingId !== null}
+                    onClick={() => void remove(message)}>
+                    {deletingId === message.id ? "Đang xóa…" : "Xóa"}
+                  </button>
+                </span>
               )}
               {message.id === lastSent?.id && (
                 <span className="direct-read-state" role="status">
@@ -314,3 +353,4 @@ export function DirectChat({ userId, recipientId, recipientName, refreshUnread }
     </div>
   );
 }
+
